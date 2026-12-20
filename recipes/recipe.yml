@@ -28,6 +28,19 @@ modules:
   # libostree"), which failed every build since Dec 2025. dnf is the replacement.
   # optfix is intentionally gone -- BlueBuild CLI >= v0.9.23 applies it automatically.
   # For RPM Fusion, this module supports `nonfree: rpmfusion` under repos.
+  #
+  # Firefox requires mozilla-openh264 whenever openh264 is installed. Aurora
+  # ships openh264 from negativo17's fedora-multimedia repo, which it leaves
+  # disabled, and since 45.20261217 no longer carries mozilla-openh264 itself.
+  # This has to be its own module, ahead of Firefox: the dnf module installs
+  # plain package names before any repo-specific ones.
+  - type: dnf
+    install:
+      packages:
+        - repo: fedora-multimedia
+          packages:
+            - mozilla-openh264
+
   - type: dnf
     repos:
       copr:
