@@ -33,10 +33,13 @@ modules:
   # ships openh264 from negativo17's fedora-multimedia repo, which it leaves
   # disabled, and since 45.20261217 no longer carries mozilla-openh264 itself.
   # This has to be its own module, ahead of Firefox: the dnf module installs
-  # plain package names before any repo-specific ones.
+  # plain package names before any repo-specific ones. The repo-specific install
+  # sees only that repo, so its Fedora dependency, mozilla-filesystem, is listed
+  # separately.
   - type: dnf
     install:
       packages:
+        - mozilla-filesystem
         - repo: fedora-multimedia
           packages:
             - mozilla-openh264
