@@ -16,9 +16,10 @@ other, rather than performing partition-level surgery to preserve a subvolume on
 otherwise recreating. Relocating `/home` to drive 2 is a prerequisite, and must be done before an
 unattended install is attempted.
 
-The Nix store is deliberately on the disposable side of that line. It persists to `/var/lib/nix` on
-drive 1 rather than inside `/home`, so a wipe discards it and devbox repopulates from the binary
-cache. The store is a cache, not data.
+The Nix store belongs on the disposable side of that line. Today the Determinate installer persists
+it at `/var/home/nix`, inside `/home` (see `nix-on-aurora.md`). This plan moves it to `/var/lib/nix`
+on drive 1 with `--persistence /var/lib/nix`, so a wipe discards it and devbox repopulates from the
+binary cache. The store is a cache, not data.
 
 Backups still go off-box to the NAS. Drive 2 surviving a deliberate wipe is not the same as drive 2
 surviving a failure, and once it holds home, Steam, and the snapshots at once, a snapshot sent to it

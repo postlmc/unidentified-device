@@ -10,15 +10,15 @@ Run `devbox` on Aurora for project-local development environments, consistent wi
 Nix insists on `/nix`. Since Fedora 42, Aurora's root filesystem is genuinely read-only (composefs),
 so nothing at runtime can create a top-level directory. Three consequences:
 
-1. The Determinate installer's `nix-directory.service` fails — it runs `chattr -i /`,
-which composefs rejects (DeterminateSystems/nix-installer#1445).
-2. Fedora's official `nix` package does not help. Its `nix-filesystem` subpackage
-creates `/nix` through tmpfiles.d, which fails for the same reason. This is what the Fedora Change
-page means by *"/nix is incompatible with rpm-ostree: so on ostree systems one should use nix either
-within a toolbox container or nix-core with a rootless mode installation."*
-3. Universal Blue will not ship an empty `/nix` in their base images. Request
-ublue-os/main#765 was closed 2025-03-22 — a settled policy decision, because Nix upstream has no
-SELinux support and they get bug reports they cannot action. Do not wait for this to change.
+1. The Determinate installer's `nix-directory.service` fails — it runs `chattr -i /`, which
+   composefs rejects (DeterminateSystems/nix-installer#1445).
+2. Fedora's official `nix` package does not help. Its `nix-filesystem` subpackage creates `/nix`
+   through tmpfiles.d, which fails for the same reason. This is what the Fedora Change page means by
+   *"/nix is incompatible with rpm-ostree: so on ostree systems one should use nix either within a
+   toolbox container or nix-core with a rootless mode installation."*
+3. Universal Blue will not ship an empty `/nix` in their base images. Request ublue-os/main#765 was
+   closed 2025-03-22 — a settled policy decision, because Nix upstream has no SELinux support and
+   they get bug reports they cannot action. Do not wait for this to change.
 
 ## Why Not Rootless Mode
 
@@ -29,10 +29,9 @@ and everything compiles from source. That defeats the purpose of devbox.
 ## Why Not Transient Root
 
 `[root] transient = true` in `prepare-root.conf` makes `/` a writable overlay and does work, but the
-config must live at `/usr/lib/ostree/prepare-root.conf` —
-`rpm-ostree initramfs-etc --track=/etc/ostree/prepare-root.conf` places it at the `/etc` path, where
-`ostree-prepare-root` never reads it, and it fails silently: the system boots fine but `findmnt /`
-still reports `ro`.
+config must live at `/usr/lib/ostree/prepare-root.conf` — `rpm-ostree initramfs-etc
+--track=/etc/ostree/prepare-root.conf` places it at the `/etc` path, where `ostree-prepare-root`
+never reads it, and it fails silently: the system boots fine but `findmnt /` still reports `ro`.
 
 Making it work requires `rpm-ostree initramfs --enable` to inject the file at the `/usr/lib` path
 via dracut. That switches the host to a locally generated initramfs, which slows updates and risks
@@ -82,9 +81,8 @@ nix --version
 devbox version
 ```
 
-No planner argument is needed. The installer detects the ostree system on its own, and
-`/nix/receipt.json` on this host records `"planner": "ostree"` with
-`"persistence": "/var/home/nix"`.
+No planner argument is needed. The installer detects the ostree system on its own and selects its
+`ostree` planner, which persists the store at `/var/home/nix` and bind-mounts it onto `/nix`.
 
 ## Known Risk
 
