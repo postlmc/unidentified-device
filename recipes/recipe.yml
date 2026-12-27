@@ -62,10 +62,8 @@ modules:
         - firefox-langpacks
         - 1password
         - 1password-cli
-        # Removed 2026-08-26, all of which broke the dnf transaction:
-        #   tailscale, zsh -- already present in the Aurora DX base image
-        #   git-credential-manager -- no longer in any configured repo, and it
-        #     was neither installed nor set as git's credential.helper
+        # tailscale and zsh are not listed: the Aurora DX base already ships
+        # them, and listing them again breaks the dnf transaction.
 
   # Suspend is masked because the NVIDIA open kernel modules fault on resume:
   # nvEvoDisableVblankSemControl dereferences NULL inside systemd-sleep and takes
