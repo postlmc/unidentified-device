@@ -1,4 +1,5 @@
-# llama.cpp server for private pre-processing (secret screening, summaries) on the RTX GPU.
+# llama.cpp server for private pre-processing (secret screening, summaries) and local-only agent
+# work (Aider, OpenCode through Orca) on the RTX GPU.
 #
 # On demand, not at boot: there is no [Install] section, so it never starts itself and holds
 # no VRAM while idle (Steam shares this GPU). Start it with `unid-llm-up`, stop it with
@@ -7,20 +8,35 @@
 # SecurityLabelDisable is required: with SELinux enforcing, the container cannot open the CDI GPU
 # device without it, and llama.cpp then falls back to CPU silently (verified in the 2026-11-25
 # trial). `unid-llm-up` checks that the GPU is actually in use.
+#
+# The container sits on an internal network with no route out, so a model file that exploited the
+# loader could not send anything off the machine; the published loopback port still works.
+#
+# Model: Qwen3.6-35B-A3B (mixture of experts, 3B active) as ggml-org's Q4_K_M GGUF, a host file the
+# image does not ship. Fetch it into /var/mnt/data/models and check it:
+#   https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-Q4_K_M.gguf
+#   saved as ggml-org-Qwen3.6-35B-A3B-Q4_K_M.gguf
+#   sha256 f4ffe03c9139e6a905a5d346f77d9fabdd179367c3280dfd005d1e75ca5ed8c8
+# --n-cpu-moe 20 keeps 20 layers of experts in RAM so the rest fits the 16 GB card with a 64K
+# context (13.2 GB VRAM, about 88 tokens/s). --jinja enables tool calls, and the chat template is
+# Qwen's own (Qwen/Qwen3.6-35B-A3B at 345d467, sha256 1b8361565cc35d47551d342214cff341c0f1a9685ce529c7ce31de0ed3616248)
+# shipped in the image, so a template embedded in the model file is never used.
 [Unit]
 Description=llama.cpp server (GPU, loopback only)
 
 [Container]
 ContainerName=llama-server
-# Pinned by digest (the tag moves daily); the digest wins over the tag. Not yet run on this host:
-# the 2026-11-25 trial used an earlier server-cuda build. Bump deliberately, then rerun unid-llm-up.
-Image=ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:2855fd7d0f5781e289a8108c3abd0744d19621314641b97421c038be836ed373
+# Pinned by digest (the tag moves daily); the digest wins over the tag. Bump deliberately, then
+# rerun unid-llm-up. Older builds cannot load the qwen35moe architecture.
+Image=ghcr.io/ggml-org/llama.cpp:server-cuda@sha256:10d74142ccd8580406e68b1da47d449abec619627e80fb1cce10fc75734fdc3a
 AddDevice=nvidia.com/gpu=all
 SecurityLabelDisable=true
+Network=llm-internal.network
 PublishPort=127.0.0.1:8080:8080
 Volume=/var/mnt/data/models:/models:ro
+Volume=/usr/share/unid-llm:/templates:ro
 # 0.0.0.0 is inside the container's network namespace; the published port above is loopback only.
-Exec=-m /models/Qwen2.5-14B-Instruct-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 99 -c 16384 --parallel 1
+Exec=-m /models/ggml-org-Qwen3.6-35B-A3B-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 99 --n-cpu-moe 20 -c 65536 -fa on --jinja --chat-template-file /templates/Qwen3.6-35B-A3B.jinja --parallel 1
 
 [Service]
 Restart=no

@@ -1,0 +1,3 @@
+# Internal podman network for llama-server: containers on it have no route off the machine.
+[Network]
+Internal=true
